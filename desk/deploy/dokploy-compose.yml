@@ -1,0 +1,30 @@
+# Dokploy compose: picker -> desk, paper only. Dokploy builds it from git (compose path desk/deploy/dokploy-compose.yml),
+# so the scripts below are read from this folder. Keys and settings live in Dokploy's env, never in git.
+services:
+  desk:
+    image: node:22-bookworm
+    restart: unless-stopped
+    command: ["bash", "/opt/deploy/run_desk.sh"]
+    volumes:
+      - ./run_desk.sh:/opt/deploy/run_desk.sh:ro
+      - ./picker.py:/opt/deploy/picker.py:ro
+      - desk-data:/data
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ALPACA_KEY: ${ALPACA_KEY}
+      ALPACA_SECRET: ${ALPACA_SECRET}
+      BACKEND: ${BACKEND:-api}
+      MODE_FLAGS: ${MODE_FLAGS:-}
+      TOP: ${TOP:-3}
+      RUN_NOW: ${RUN_NOW:-1}
+      DAILY: ${DAILY:-0}
+      RUN_AT_UTC: ${RUN_AT_UTC:-21:30}
+      # Logins on the volume, so `codex login --device-auth` and `vibe-login` in a Dokploy terminal persist.
+      CODEX_HOME: /data/codex
+      VIBE_TRADING_HOME: /data/vibe
+      OTA_VIBE_ASTRA: ${OTA_VIBE_ASTRA:-}
+      OTA_VIBE_MAX_ITER_FAST: ${OTA_VIBE_MAX_ITER_FAST:-15}
+      OTA_ENABLE_LIVE: "no"
+      PYTHONUNBUFFERED: "1"
+volumes:
+  desk-data:
