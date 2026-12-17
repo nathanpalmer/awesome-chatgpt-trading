@@ -4,7 +4,7 @@
 # Keys come from the container environment; they are never echoed.
 #
 # Env: BACKEND=api|codex  MODE_FLAGS=""(full)|--fast|--deep  OTA_VIBE_MAX_ITER_FAST=15 (Vibe steps with --fast)  TOP=3  CAPITAL=10000
-#      RUN_NOW=1  DAILY=0|1  RUN_AT_UTC=21:30 (weekdays; skipped when the market had no bar today)
+#      RUN_NOW=1 (run at start; the daily run skips a day that already ran)  DAILY=0|1  RUN_AT_UTC=21:30 (weekdays; skipped when the market had no bar today)
 set -uo pipefail
 
 REPO=${REPO:-https://github.com/51bodila/awesome-chatgpt-trading.git}
@@ -95,6 +95,7 @@ for f in map(str.strip, sys.stdin):
 print(f"run total {grand:.2f} USD at list price (0 on the codex backend: plan usage, not billed)")'
   log "picker baseline vs desk (fills in as picks age)"
   python3 /opt/deploy/picker.py score --out "$DATA" 2>&1 | tail -25
+  date -u +%F > "$DATA/last_run"
 }
 
 [ "$RUN_NOW" = 1 ] && run_once
@@ -106,6 +107,8 @@ if [ "$DAILY" = 1 ]; then
     while [ "$(date -u -d "@$next" +%u)" -gt 5 ]; do next=$((next + 86400)); done
     log "next run $(date -u -d "@$next" +%FT%H:%MZ)"
     sleep $((next - now))
+    # A manual run (RUN_NOW=1) earlier the same day replaces the scheduled one.
+    if [ "$(cat "$DATA/last_run" 2>/dev/null)" = "$(date -u +%F)" ]; then log "already ran today; skipping"; continue; fi
     run_once
   done
 fi
